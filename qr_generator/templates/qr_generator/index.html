@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор QR-кодов</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+        }
+        .container {
+            flex: 1;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+        }
+        .welcome-banner {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .qr-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 30px;
+        }
+        .btn-success {
+            border-radius: 25px;
+            padding: 10px 30px;
+        }
+        .header-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        .format-badge {
+            font-size: 0.8rem;
+            margin-left: 5px;
+        }
+        .vector-notice {
+            background: #e7f3ff;
+            border-left: 4px solid #007bff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        .size-badge {
+            background: #28a745;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            margin-left: 5px;
+        }
+        .footer {
+            background: rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            margin-top: auto;
+        }
+        .preset-btn {
+            margin: 2px;
+            font-size: 0.85rem;
+        }
+        .contact-link {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            padding: 10px 20px;
+            transition: all 0.3s ease;
+        }
+        .contact-link:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <div class="welcome-banner">
+            <h1><i class="fas fa-hand-sparkles me-3"></i>Добро пожаловать!</h1>
+            <p class="lead mb-0">Используйте наш генератор QR-кодов и зарегистрируйтесь для получения обновлений</p>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0"><i class="fas fa-user-plus me-2"></i>Обратная связь</h4>
+                    </div>
+                    <div class="card-body">
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="registration_submit" value="1">
+
+                            <div class="mb-3">
+                                <label class="form-label">Ваше имя *</label>
+                                {{ reg_form.name }}
+                                {% if reg_form.name.errors %}
+                                    <div class="text-danger small">{{ reg_form.name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Email *</label>
+                                {{ reg_form.email }}
+                                {% if reg_form.email.errors %}
+                                    <div class="text-danger small">{{ reg_form.email.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Телефон</label>
+                                {{ reg_form.phone }}
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Компания</label>
+                                {{ reg_form.company }}
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Ваши идеи</label>
+                                {{ reg_form.interests }}
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-check me-2"></i>Отправить
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-body p-5">
+                        <div class="text-center text-white mb-4">
+                            <i class="fas fa-qrcode header-icon"></i>
+                            <h2 class="h2 mb-3">Генератор QR-кодов</h2>
+                            <p class="text-muted">Создайте QR-код в любом формате и размере</p>
+                        </div>
+
+                        <form method="post" id="qr-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="qr_submit" value="1">
+
+                            <div class="mb-3">
+                                {{ qr_form.text.label_tag }}
+                                {{ qr_form.text }}
+                                {% if qr_form.text.errors %}
+                                    <div class="text-danger mt-1">
+                                        {{ qr_form.text.errors }}
+                                    </div>
+                                {% endif %}
+                            </div>
+
+
+                            <div class="card mb-3">
+                                <div class="card-header bg-light">
+                                    <h5 class="mb-0"><i class="fas fa-ruler me-2"></i>Настройки размера</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            {{ qr_form.aspect_ratio.label_tag }}
+                                            {{ qr_form.aspect_ratio }}
+                                        </div>
+                                        <div class="col-md-6">
+                                            {{ qr_form.preset_size.label_tag }}
+                                            {{ qr_form.preset_size }}
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                {{ qr_form.width.label_tag }}
+                                                {{ qr_form.width }}
+                                                <div class="form-text">Минимум: 100, Максимум: 2000</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                {{ qr_form.height.label_tag }}
+                                                {{ qr_form.height }}
+                                                <div class="form-text">Минимум: 100, Максимум: 2000</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+
+                                    <div class="mt-3">
+                                        <label class="form-label">Быстрый выбор:</label>
+                                        <div class="d-flex flex-wrap">
+                                            <button type="button" class="btn btn-outline-secondary preset-btn" data-width="200" data-height="200">200x200</button>
+                                            <button type="button" class="btn btn-outline-secondary preset-btn" data-width="300" data-height="300">300x300</button>
+                                            <button type="button" class="btn btn-outline-secondary preset-btn" data-width="500" data-height="500">500x500</button>
+                                            <button type="button" class="btn btn-outline-secondary preset-btn" data-width="300" data-height="150">300x150</button>
+                                            <button type="button" class="btn btn-outline-secondary preset-btn" data-width="400" data-height="200">400x200</button>
+                                            <button type="button" class="btn btn-outline-secondary preset-btn" data-width="800" data-height="200">800x200</button>
+                                            <button type="button" class="btn btn-outline-secondary preset-btn" data-width="1080" data-height="1080">1080x1080</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        {{ qr_form.format_type.label_tag }}
+                                        {{ qr_form.format_type }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-bolt me-2"></i>Сгенерировать QR-код
+                            </button>
+                        </form>
+
+
+                        {% if error %}
+                            <div class="alert alert-danger mt-3" role="alert">
+                                <i class="fas fa-exclamation-triangle me-2"></i>{{ error }}
+                            </div>
+                        {% endif %}
+
+
+                        {% if qr_image %}
+                            <div class="qr-container text-center mt-4">
+                                <h4 class="mb-3">
+                                    Ваш QR-код готов!
+                                    <span class="badge bg-info format-badge">
+                                        {{ selected_format }}
+                                        {% if selected_format in 'PNG' or selected_format in 'JPEG' or selected_format in 'BMP' or selected_format in 'TIFF' %}
+                                            (Растровый)
+                                        {% else %}
+                                            (Векторный)
+                                        {% endif %}
+                                    </span>
+                                    <span class="size-badge">{{ qr_form.width.value }}x{{ qr_form.height.value }}px</span>
+                                </h4>
+
+                                {% if qr_image == "vector_format" %}
+                                    <div class="vector-notice text-start">
+                                        <i class="fas fa-info-circle me-2 text-primary"></i>
+                                        <strong>Векторный формат выбран!</strong><br>
+                                        Формат <strong>{{ selected_format }}</strong> является векторным.
+                                        Размер: <strong>{{ qr_form.width.value }}x{{ qr_form.height.value }}px</strong><br>
+                                        Скачайте файл и откройте в соответствующей программе.
+                                    </div>
+                                {% else %}
+                                    <img src="data:image/png;base64,{{ qr_image }}"
+                                         alt="QR Code"
+                                         class="img-fluid mb-3"
+                                         style="max-width: 400px; border: 1px solid #ddd; border-radius: 10px;">
+                                    <p class="text-muted">Предпросмотр (масштабирован)</p>
+                                {% endif %}
+
+
+                                <form method="post" action="{% url 'qr_generator:download_qr' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="text" value="{{ qr_form.text.value }}">
+                                    <input type="hidden" name="format_type" value="{{ selected_format }}">
+                                    <input type="hidden" name="width" value="{{ qr_form.width.value }}">
+                                    <input type="hidden" name="height" value="{{ qr_form.height.value }}">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fas fa-download me-2"></i>
+                                        Скачать QR-код ({{ qr_form.width.value }}x{{ qr_form.height.value }}px)
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <footer class="footer py-4 mt-5">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6 text-center text-md-start">
+                    <p class="mb-0 text-white">
+                        Создано для удобной генерации QR-кодов
+                    </p>
+                </div>
+                <div class="col-md-6 text-center text-md-end">
+                    <div class="contact-link d-inline-block">
+                        <i class="fas fa-envelope me-2"></i>
+                        <strong>Обратная связь:</strong>
+                        <a href="mailto:daniillesnakov3@gmail.com" class="ms-2">
+                            daniillesnakov3@gmail.com
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // JavaScript для пресетов размеров QR-кода (оставляем без изменений)
+        document.addEventListener('DOMContentLoaded', function() {
+            const presetButtons = document.querySelectorAll('.preset-btn');
+            presetButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const width = this.getAttribute('data-width');
+                    const height = this.getAttribute('data-height');
+
+                    document.getElementById('id_width').value = width;
+                    document.getElementById('id_height').value = height;
+
+                    document.getElementById('preset-selector').value = '';
+
+                    presetButtons.forEach(btn => btn.classList.remove('btn-primary'));
+                    this.classList.remove('btn-outline-secondary');
+                    this.classList.add('btn-primary');
+                });
+            });
+
+            document.getElementById('preset-selector').addEventListener('change', function() {
+                if (this.value) {
+                    const presets = {
+                        'square_200': [200, 200],
+                        'square_300': [300, 300],
+                        'square_500': [500, 500],
+                        'rectangle_300x150': [300, 150],
+                        'rectangle_400x200': [400, 200],
+                        'rectangle_600x300': [600, 300],
+                        'wide_800x200': [800, 200],
+                        'instagram_1080x1080': [1080, 1080],
+                    };
+
+                    if (presets[this.value]) {
+                        document.getElementById('id_width').value = presets[this.value][0];
+                        document.getElementById('id_height').value = presets[this.value][1];
+
+                        presetButtons.forEach(btn => {
+                            btn.classList.remove('btn-primary');
+                            btn.classList.add('btn-outline-secondary');
+                        });
+                    }
+                }
+            });
+
+            document.getElementById('aspect-ratio-selector').addEventListener('change', function() {
+                const width = parseInt(document.getElementById('id_width').value) || 300;
+                let height = width;
+
+                switch(this.value) {
+                    case 'square':
+                        height = width;
+                        break;
+                    case 'wide':
+                        height = Math.round(width * 9 / 16);
+                        break;
+                    case 'portrait':
+                        height = Math.round(width * 16 / 9);
+                        break;
+                    case 'free':
+                        return;
+                }
+
+                document.getElementById('id_height').value = height;
+            });
+
+            document.getElementById('id_width').addEventListener('input', function() {
+                const aspectRatio = document.getElementById('aspect-ratio-selector').value;
+                if (aspectRatio !== 'free') {
+                    const width = parseInt(this.value) || 300;
+                    let height = width;
+
+                    switch(aspectRatio) {
+                        case 'square':
+                            height = width;
+                            break;
+                        case 'wide':
+                            height = Math.round(width * 9 / 16);
+                            break;
+                        case 'portrait':
+                            height = Math.round(width * 16 / 9);
+                            break;
+                    }
+
+                    document.getElementById('id_height').value = height;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
